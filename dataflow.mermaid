@@ -1,0 +1,74 @@
+flowchart TB
+    subgraph UI["Chat UI (view layer)"]
+        BANNER["Frame-stack banner<br/>(tap frame → jump)"]
+        CHIPS["Turn list + label chips<br/>(tap → override)"]
+        TRAY["Invariant tray<br/>(provenance shown)"]
+        PREVIEW["Context preview<br/>(exact next-turn context)"]
+    end
+
+    subgraph PROXY["FastAPI proxy (process boundary)"]
+        MSG["/message"]
+        OVR["/label override"]
+        EXP["/turn expand (retrieval)"]
+    end
+
+    subgraph STORE["SQLite store — single source of truth"]
+        TURNS[("turns<br/>append-only")]
+        LABELS[("labels<br/>user beats model")]
+        EDGES[("edges<br/>targets / seals /<br/>archives / pairs / stales")]
+        FRAMES[("frames<br/>stack + phase")]
+        INV[("invariants<br/>global / frame-scoped")]
+        ART[("artifacts<br/>latest accepted + stale flag")]
+        SKILLS[("skill_candidates")]
+    end
+
+    subgraph HOT["Hot path (per exchange)"]
+        CLS["Sidecar classifier<br/>(Haiku, async-capable,<br/>fails soft to CHAT)"]
+        FX["Stack effects<br/>PUSH/POP/PIVOT/BUILD"]
+        ASM["Assembler<br/>pure fn: (store, budget) → context<br/>invariants → stack → constraints<br/>→ artifacts → recent-k"]
+        MAIN["Main model call<br/>(Sonnet)"]
+    end
+
+    subgraph JOBS["Offline jobs (nightly / session close)"]
+        STALE["Staleness propagation<br/>walk CORRECT edges,<br/>flag descendants (v1: flag only)"]
+        MINE["Skill mining<br/>cluster sealed accept-chains"]
+        PROMO["Invariant promotion<br/>recurring corrections/preempts"]
+    end
+
+    %% hot path flow
+    CHIPS -->|"user message"| MSG
+    MSG -->|"1 append user turn"| TURNS
+    MSG -->|"2 classify"| CLS
+    CLS -->|"label + edges + confidence"| LABELS
+    CLS --> EDGES
+    LABELS -->|"3 if confident"| FX
+    FX --> FRAMES
+    FX --> ART
+    MSG -->|"4 assemble"| ASM
+    STORE ==>|"read only"| ASM
+    ASM -->|"rendered context"| MAIN
+    MAIN -->|"5 reply appended + classified"| TURNS
+    MAIN -->|"6 reply + context preview"| CHIPS
+
+    %% user override loop
+    CHIPS -->|"tap chip"| OVR
+    OVR -->|"source='user' (ground truth,<br/>classifier eval set)"| LABELS
+
+    %% retrieval loop
+    MAIN -.->|"expand_turn(id)"| EXP
+    EXP -.-> TURNS
+
+    %% views read the same store
+    FRAMES ==> BANNER
+    LABELS ==> CHIPS
+    INV ==> TRAY
+    ASM ==>|"same rendered string"| PREVIEW
+
+    %% offline jobs
+    EDGES --> STALE
+    STALE -->|"stales edges + stale flags"| ART
+    TURNS --> MINE
+    EDGES --> MINE
+    MINE --> SKILLS
+    LABELS --> PROMO
+    PROMO --> INV
