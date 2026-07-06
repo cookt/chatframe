@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chatframe</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="chat">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">chatframe</p>
+            <h1>Conversation DOM</h1>
+          <div id="provider-status" class="provider-status">provider: loading</div>
+          </div>
+          <form id="session-form" class="session-form">
+            <input id="session-title" placeholder="Session title" value="MVP demo" />
+            <input id="session-goal" placeholder="Root goal" value="Build chatframe MVP" />
+            <button type="submit">Start</button>
+          </form>
+        </header>
+
+        <div id="status" class="status">Start a session to begin.</div>
+        <div id="transcript" class="transcript" aria-live="polite"></div>
+
+        <form id="message-form" class="composer">
+          <textarea id="message-input" placeholder="Message the model..." rows="3" disabled></textarea>
+          <button id="send-button" type="submit" disabled>Send</button>
+        </form>
+      </section>
+
+      <aside class="rail">
+        <section>
+          <div class="rail-head">
+            <p class="eyebrow">next-turn context</p>
+            <span id="token-estimate">0 tok</span>
+          </div>
+          <label class="budget-control">
+            <span>budget <strong id="budget-value">24k</strong></span>
+            <input id="budget-slider" type="range" min="4000" max="32000" step="1000" value="24000" />
+          </label>
+          <pre id="context-preview" class="context-preview">No context yet.</pre>
+        </section>
+
+        <section>
+          <p class="eyebrow">variants + receipts</p>
+          <div id="variants" class="variants"></div>
+          <pre id="diff-preview" class="diff-preview">Select an assistant turn to inspect variants.</pre>
+        </section>
+
+        <section>
+          <p class="eyebrow">accepted artifacts</p>
+          <div id="artifacts" class="artifacts"></div>
+        </section>
+
+        <section>
+          <p class="eyebrow">memory review</p>
+          <button id="run-offline-jobs" class="secondary" type="button">Run offline jobs</button>
+          <form id="invariant-form" class="context-op">
+            <select id="invariant-scope">
+              <option value="global">global</option>
+              <option value="frame">frame</option>
+            </select>
+            <input id="invariant-text" placeholder="new invariant" />
+            <button type="submit">Add</button>
+          </form>
+          <div id="memory" class="memory"></div>
+        </section>
+
+        <section>
+          <p class="eyebrow">context controls</p>
+          <form id="context-op-form" class="context-op">
+            <select id="context-op-kind">
+              <option value="pin">pin</option>
+              <option value="evict">evict</option>
+              <option value="clear">clear</option>
+            </select>
+            <input id="context-op-target" placeholder="artifact or section name" />
+            <button type="submit">Apply</button>
+          </form>
+        </section>
+      </aside>
+    </main>
+
+    <dialog id="label-dialog">
+      <form method="dialog" class="dialog-card">
+        <p class="eyebrow">override label</p>
+        <div id="label-options" class="label-options"></div>
+        <textarea id="label-reason" placeholder="Optional reason"></textarea>
+        <menu>
+          <button value="cancel">Cancel</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="turn-dialog">
+      <form method="dialog" class="dialog-card inspector-card">
+        <div class="dialog-head">
+          <p id="turn-dialog-title" class="eyebrow">turn inspector</p>
+          <button value="cancel">Close</button>
+        </div>
+        <div id="turn-details"></div>
+      </form>
+    </dialog>
+
+    <dialog id="rerun-dialog">
+      <form method="dialog" class="dialog-card">
+        <p id="rerun-title" class="eyebrow">rerun</p>
+        <label class="field">
+          <span>model</span>
+          <input id="rerun-model" />
+        </label>
+        <label class="field">
+          <span>temperature</span>
+          <input id="rerun-temperature" type="number" min="0" max="2" step="0.1" value="0.7" />
+        </label>
+        <label class="field">
+          <span>budget</span>
+          <input id="rerun-budget" type="number" min="1000" step="1000" value="24000" />
+        </label>
+        <label class="field">
+          <span>pin names, comma-separated</span>
+          <input id="rerun-pins" />
+        </label>
+        <label class="field">
+          <span>evict names, comma-separated</span>
+          <input id="rerun-evicts" />
+        </label>
+        <label class="check-field">
+          <input id="rerun-promote" type="checkbox" />
+          <span>promote result to HEAD</span>
+        </label>
+        <menu>
+          <button id="rerun-submit" value="default">Run</button>
+          <button value="cancel">Cancel</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
